@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>totalness</title>
+<meta name="claude:search" content="Calculadora interactiva del grado de comparación y del grado de totalidad (degree of totalness) entre vectores de [0,1]^n, según el capítulo 4 de un artículo de Fuzzy Sets and Systems. Se eligen una función de disimilitud restringida y una negación, se arrastran o escriben vectores, se dibuja el diagrama de Hasse del orden parcial y se ordenan las permutaciones admisibles. Estilo de lámina científica, con tinta azul y carmín.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: preciso, sereno, de laboratorio matemático.
+   IDEA: una lámina científica, con figura grande, notas de margen y fórmulas compuestas.
+   PICTURE: vectores como columnas que se arrastran; el diagrama de Hasse, grande, con la cadena superpuesta.
+   COLOUR and TYPE: blanco y tinta, prusia (x, orden correcto) y carmín (violación). Literata en todo.
+   LAYOUT: cabecera, banda de configuración δ/N, pestañas y una figura grande a la izquierda con los resultados a la derecha. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e7e9ee);--mute:light-dark(#5b6170,#9aa1b0);--line:light-dark(#dfe2e8,#2a303b);--soft:light-dark(#f4f5f8,#171b23);--pr:light-dark(#0b4f8a,#6aa9ea);--cm:light-dark(#c1121f,#ff6b73);--oc:light-dark(#a8651a,#e3a556)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(22px,3.4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px}
+.mute{color:var(--mute)}.small{font-size:14px}code,.m{font-family:Literata,serif;font-style:italic}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer}button:hover{border-color:var(--pr)}
+button.pri{background:var(--pr);border-color:var(--pr);color:var(--bg);font-weight:600}
+select,input{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line)}.top h1{font-size:clamp(40px,6vw,52px);letter-spacing:-.01em}
+.top p{max-width:70ch;margin:10px 0 0}
+</style>
+<header class="band top"><div class="wrap">
+  <h1>totalness</h1>
+  <p>Grado de comparación y grado de totalidad para vectores de [0,1]<sup>n</sup>, tal como se definen en el capítulo 4 de <i>Degree of totalness: How to choose the best admissible permutation for vector fuzzy integration</i> (Fuzzy Sets and Systems, 2023).</p>
+</div></header>
+
+<style>
+.cfg{background:var(--soft);border-bottom:1px solid var(--line)}
+.cfg .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.formula{font-size:18px;margin:14px 0 4px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto;white-space:nowrap}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:14px}.mini .fig{min-height:150px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.warn{color:var(--cm);font-size:14px;min-height:1.2em}
+@media(max-width:860px){.cfg .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band cfg"><div class="wrap">
+  <div>
+    <h3>Función de disimilitud restringida δ y negación N</h3>
+    <div class="row" style="margin-top:12px">
+      <label>δ (Def. 2.5, Prop. 4.8)<select id="dsel"></select></label>
+      <label id="lab-a" hidden>a<input id="pa" type="number" step="0.1" min="0.05" value="1" style="width:90px"></label>
+      <label id="lab-b" hidden>b<input id="pb" type="number" step="0.1" min="0.05" value="1" style="width:90px"></label>
+      <label>N (no llenante y no anulante)<select id="nsel"></select></label>
+      <label id="lab-p" hidden><span id="pname">λ</span><input id="pp" type="number" step="0.1" value="1" style="width:90px"></label>
+    </div>
+    <div class="formula" id="fcd"></div>
+    <div class="warn" id="cfgwarn"></div>
+    <p class="small mute" style="margin:4px 0 0">Teorema 4.5: con cualquier δ y N así, <span class="m">cd</span> es un grado de comparación (cumple CD1–CD3). Las δ de la forma |xᵃ − yᵃ|ᵇ salen de la Prop. 4.8 con φ₂(x)=xᵃ y φ₁⁻¹(t)=tᵇ.</p>
+  </div>
+  <div class="mini">
+    <div><div class="small mute">N(t)</div><div class="fig" id="fN"><svg></svg></div></div>
+    <div><div class="small mute">δ(x, y) con x = 0, 0.5 y 1</div><div class="fig" id="fD"><svg></svg></div></div>
+  </div>
+</div></section>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+nav.tabs a{flex:none;padding:14px 14px 12px;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;font-weight:600}
+nav.tabs a[aria-current=true]{color:var(--ink);border-color:var(--pr)}
+.view[hidden]{display:none}
+</style>
+<nav class="tabs"><div class="wrap">
+  <a href="#comparar" data-v="comparar">1 · Grado de comparación</a>
+  <a href="#hasse" data-v="hasse">2–3 · Hasse, totalness y ordenación</a>
+  <a href="#citar" data-v="citar">Cómo citar</a>
+</div></nav>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.lede{max-width:70ch;margin:8px 0 18px}
+#fC{min-height:330px;border:1px solid var(--line);border-radius:10px;touch-action:none;user-select:none}
+.big{font-size:clamp(44px,6vw,52px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.res>div{border:1px solid var(--line);border-radius:10px;padding:14px}
+.chip{display:inline-block;padding:4px 12px;border-radius:99px;font-size:14px;font-weight:600;border:1px solid currentColor}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{font-size:14px;color:var(--mute);font-weight:600}th:first-child,td:first-child{text-align:left}
+tr.hit td{background:color-mix(in srgb,var(--cm) 12%,transparent)}
+.vin input{width:76px;text-align:right;min-height:40px}.vin td{padding:4px 6px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+<main>
+<section class="band view" id="v-comparar"><div class="wrap">
+  <h2>Grado de comparación de dos vectores</h2>
+  <p class="lede">Definición 4.1: <span class="m">cd</span>(x, y) mide en qué grado se cumple x ≤<sub>V</sub> y. Vale 1 si y solo si x ≤ y componente a componente, y 0 si y solo si alguna componente tiene x<sub>j</sub> = 1 e y<sub>j</sub> = 0. Arrastra los puntos o escribe los valores.</p>
+  <div class="two">
+    <div>
+      <div class="row" style="margin-bottom:10px">
+        <label>Dimensión n<input id="cn" type="number" min="1" max="12" value="3" style="width:90px"></label>
+        <button id="cswap">Intercambiar x ↔ y</button>
+        <button id="crand">Aleatorio</button>
+        <button id="cex">Ejemplo 4.6</button>
+      </div>
+      <div class="legend"><span><i style="background:var(--pr)"></i>x</span><span><i style="background:var(--oc)"></i>y</span><span><i style="background:var(--cm);border-radius:2px"></i>componente con x<sub>j</sub> &gt; y<sub>j</sub> (rompe x ≤ y)</span></div>
+      <div class="fig" id="fC"><svg></svg></div>
+      <div class="scroll" style="margin-top:12px"><table class="vin" id="cin"></table></div>
+    </div>
+    <div>
+      <div class="res">
+        <div><div class="small mute">cd(x, y)</div><div class="big" id="cdxy"></div></div>
+        <div><div class="small mute">cd(y, x)</div><div class="big" id="cdyx" style="color:var(--mute)"></div></div>
+      </div>
+      <p id="crel" style="margin:0 0 14px"></p>
+      <h3 style="margin-bottom:8px">Cálculo paso a paso (Teorema 4.5)</h3>
+      <div class="scroll"><table id="cdet"></table></div>
+      <p class="small mute" id="cfin"></p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.ed{border:1px solid var(--line);border-radius:10px;padding:14px}
+#fH{min-height:440px;border:1px solid var(--line);border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.stats>div{background:var(--soft);border-radius:10px;padding:10px 12px}.stats b{display:block;font-size:24px;line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
+.pill{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:14px}
+.arr{font-size:13px;font-weight:700;padding:2px 6px;border-radius:6px}
+.mtil{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.mtil .it{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:2px 2px 2px 8px}
+.mtil .it select{border:0;min-height:40px}.mtil .it button{border:0;min-height:40px;padding:0 10px}
+#ptab tr{cursor:pointer}#ptab tr.sel td{background:color-mix(in srgb,var(--pr) 10%,transparent);font-weight:700}#ptab td:nth-child(2){text-align:left}#ptab tr:hover td{background:var(--soft)}
+.dt{display:inline-block;min-width:3.2em;padding:2px 6px;border-radius:5px;margin:1px;text-align:center}
+.star{color:var(--cm);font-weight:700}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:110px;font:15px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
+</style>
+<section class="band view" id="v-hasse" hidden><div class="wrap">
+  <h2>Conjunto parcialmente ordenado y grado de totalidad</h2>
+  <p class="lede">Con el orden x ≤<sub>V</sub> y ⇔ x<sub>i</sub> ≤ y<sub>i</sub> para toda i, se dibuja el diagrama de Hasse (los menores, abajo). Para cada permutación admisible σ (Def. 3.2), el grado de totalidad (Def. 4.2) es dt(σ) = (cd(x<sub>σ(1)</sub>, x<sub>σ(2)</sub>), …, cd(x<sub>σ(k−1)</sub>, x<sub>σ(k)</sub>)).</p>
+  <div class="two">
+    <div>
+      <div class="fig" id="fH"><svg></svg></div>
+      <div class="small mute" style="margin-top:6px">Las líneas finas son las relaciones de cobertura. Las flechas numeradas recorren la permutación seleccionada: en azul, pares que respetan el orden (cd = 1); en carmín y discontinuas, pares incomparables, con su cd.</div>
+      <div class="chain" id="chain"></div>
+      <div id="dtline" style="font-size:18px"></div>
+    </div>
+    <div class="ed">
+      <h3>Vectores</h3>
+      <div class="row" style="margin:10px 0">
+        <label>Dimensión n<input id="hn" type="number" min="1" max="12" value="2" style="width:80px"></label>
+        <button id="hadd">+ Vector</button>
+        <button id="hrand">Aleatorio</button>
+        <select id="hex" aria-label="Ejemplos"><option value="">Ejemplos…</option><option value="412">Ejemplo 4.12 (n=2, k=4)</option><option value="53">Ejemplo 5.3 (n=3, k=3)</option><option value="anti">Anticadena (n=2, k=5)</option><option value="eq">Con vectores iguales</option></select>
+      </div>
+      <div class="scroll"><table class="vin" id="hin"></table></div>
+      <details><summary>Pegar vectores como texto</summary>
+        <p class="small mute" style="margin:0 0 6px">Un vector por línea. Componentes separadas por espacios o comas (o por ; si usas coma decimal).</p>
+        <textarea id="htxt" spellcheck="false"></textarea>
+        <button id="hload" style="margin-top:6px">Cargar</button> <span class="warn" id="hwarn"></span>
+      </details>
+    </div>
+  </div>
+
+  <div class="stats" id="hstats"></div>
+
+  <h3 style="margin-top:8px">Ordenación de las permutaciones admisibles (Sec. 4.3)</h3>
+  <p class="small" style="max-width:75ch;margin:6px 0">Elige la secuencia M̃ = (M<sub>1</sub>, …, M<sub>p</sub>) de funciones de agregación. Las permutaciones se comparan de forma lexicográfica (Def. 4.13): primero por M<sub>1</sub>(dt), si empatan por M<sub>2</sub>(dt), y así sucesivamente. Las <span class="star">★ mejores</span> son las maximales, es decir, el conjunto Ω<sup>M̃</sup> de la Sec. 5.</p>
+  <div class="mtil" id="mtil"></div>
+  <p id="best" style="margin:4px 0 12px"></p>
+  <div class="scroll"><table id="ptab"></table></div>
+  <div id="pmore" style="margin-top:10px"></div>
+</div></section>
+
+<style>
+.cite{display:grid;gap:18px;max-width:900px}.cite pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;margin:6px 0 0;white-space:pre-wrap;font-size:14px;line-height:1.55}
+.cite .h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+</style>
+<section class="band view" id="v-citar" hidden><div class="wrap">
+  <h2>Cómo citar el artículo</h2>
+  <p class="lede">Las fórmulas de esta herramienta proceden del capítulo 4 (y de las Def. 2.5 y 3.2) del siguiente trabajo. DOI: <a href="https://doi.org/10.1016/j.fss.2022.12.017">10.1016/j.fss.2022.12.017</a></p>
+  <div class="cite" id="cites"></div>
+</div></section>
+</main>
+
+<style>footer{border-top:1px solid var(--line)}</style>
+<footer class="band small mute"><div class="wrap">totalness · todo se calcula en el navegador. Hasta 20 vectores; las permutaciones se enumeran si hay como mucho 120 000 órdenes distintos.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),SUB='₀₁₂₃₄₅₆₇₈₉',sub=n=>String(n).replace(/\d/g,d=>SUB[d]);
+const fmt=v=>Number.isFinite(v)?String(+v.toFixed(4)):'—';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp01=v=>Math.min(1,Math.max(0,v));
+
+/* ---------- δ y N ---------- */
+const DEL={abs:['|x − y|',1,1],sq:['(x − y)²',1,2],rt:['√|x − y|',1,.5],x2:['|x² − y²|',2,1],sx:['|√x − √y|',.5,1],pw:['|xᵃ − yᵃ|ᵇ  (parámetros a, b > 0)']};
+const NEG={std:'N(t) = 1 − t',sug:'Sugeno: N(t) = (1 − t)/(1 + λt), λ > −1',yag:'Yager: N(t) = (1 − tʷ)^(1/w), w > 0',pw:'N(t) = 1 − tʷ, w > 0'};
+const cfg={d:'abs',a:1,b:1,n:'std',p:1};
+$('#dsel').innerHTML=Object.entries(DEL).map(([k,v])=>`<option value="${k}">δ(x,y) = ${v[0]}</option>`).join('');
+$('#nsel').innerHTML=Object.entries(NEG).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const delta=(x,y)=>Math.pow(Math.abs(Math.pow(x,cfg.a)-Math.pow(y,cfg.a)),cfg.b);
+function neg(t){const p=cfg.p;switch(cfg.n){case'sug':return(1-t)/(1+p*t);case'yag':return Math.pow(1-Math.pow(t,p),1/p);case'pw':return 1-Math.pow(t,p);default:return 1-t}}
+function readCfg(){
+  cfg.d=$('#dsel').value;cfg.n=$('#nsel').value;let w='';
+  if(cfg.d==='pw'){cfg.a=+$('#pa').value;cfg.b=+$('#pb').value;if(!(cfg.a>0&&cfg.b>0)){w='a y b deben ser > 0; se usa a = b = 1.';cfg.a=cfg.b=1}}
+  else{cfg.a=DEL[cfg.d][1];cfg.b=DEL[cfg.d][2]}
+  $('#lab-a').hidden=$('#lab-b').hidden=cfg.d!=='pw';
+  $('#lab-p').hidden=cfg.n==='std';$('#pname').textContent=cfg.n==='sug'?'λ':'w';
+  cfg.p=+$('#pp').value;
+  if(cfg.n==='sug'&&!(cfg.p>-1)){w+=' λ debe ser > −1; se usa λ = 0.';cfg.p=0}
+  if((cfg.n==='yag'||cfg.n==='pw')&&!(cfg.p>0)){w+=' w debe ser > 0; se usa w = 1.';cfg.p=1}
+  $('#cfgwarn').textContent=w.trim();
+  const dtxt=cfg.d==='pw'?`|x<sub>j</sub><sup>${fmt(cfg.a)}</sup> − y<sub>j</sub><sup>${fmt(cfg.a)}</sup>|<sup>${fmt(cfg.b)}</sup>`:DEL[cfg.d][0].replace(/x/g,'x<sub>j</sub>').replace(/y/g,'y<sub>j</sub>');
+  $('#fcd').innerHTML=`<i>cd</i>(x, y) = N( max<sub>j</sub> max{0, sgn(x<sub>j</sub> − y<sub>j</sub>) · δ(x<sub>j</sub>, y<sub>j</sub>)} ), &nbsp; δ(x<sub>j</sub>,y<sub>j</sub>) = ${dtxt}`;
+}
+const curve=(f,W,H,p)=>{let d='';for(let i=0;i<=80;i++){const t=i/80,v=clamp01(f(t));d+=(i?'L':'M')+(p+t*(W-2*p)).toFixed(1)+','+(H-p-v*(H-2*p)).toFixed(1)}return d};
+function drawMini(){
+  for(const [id,fs] of [['#fN',[[t=>neg(t),'var(--pr)']]],['#fD',[[t=>delta(0,t),'var(--pr)'],[t=>delta(.5,t),'var(--oc)'],[t=>delta(1,t),'var(--cm)']]]]){
+    const s=$(id+' svg'),W=s.clientWidth,H=s.clientHeight,p=16;if(!W)continue;
+    s.innerHTML=`<rect x="${p}" y="${p}" width="${W-2*p}" height="${H-2*p}" fill="none" stroke="var(--line)"/>`+fs.map(([f,c])=>`<path d="${curve(f,W,H,p)}" fill="none" stroke="${c}" stroke-width="2.2"/>`).join('')+
+    `<text x="${p}" y="${H-3}" font-size="11" fill="var(--mute)">0</text><text x="${W-p-6}" y="${H-3}" font-size="11" fill="var(--mute)">1</text>`;
+  }
+}
+function cdInfo(x,y){let m=0,arg=-1;const rows=x.map((xi,j)=>{const yi=y[j],s=Math.sign(xi-yi),d=delta(xi,yi),t=Math.max(0,s*d);if(t>m){m=t;arg=j}return{xi,yi,s,d,t}});return{rows,m,arg,cd:neg(m)}}
+function cd(x,y){let m=0;for(let j=0;j<x.length;j++)if(x[j]>y[j]){const d=delta(x[j],y[j]);if(d>m)m=d}return neg(m)}
+const leq=(x,y)=>x.every((v,j)=>v<=y[j]);
+const tone=v=>`color-mix(in srgb,color-mix(in srgb,var(--cm) ${Math.round(Math.min(1,(1-v)*2.5)*100)}%,var(--pr)) ${v===1?22:34}%,transparent)`;
+
+/* ---------- 1. comparación ---------- */
+const C={x:[.2,.8,.5],y:[.4,.7,.6]};let drag=null;
+function cBuildInputs(){
+  const n=C.x.length;
+  $('#cin').innerHTML=`<tr><th></th>${C.x.map((_,j)=>`<th>j = ${j+1}</th>`).join('')}</tr>`+['x','y'].map(w=>`<tr><th style="color:var(${w==='x'?'--pr':'--oc'})">${w}</th>${C[w].map((v,j)=>`<td><input type="number" step="0.01" min="0" max="1" data-w="${w}" data-j="${j}" value="${fmt(v)}" aria-label="${w} componente ${j+1}"></td>`).join('')}</tr>`).join('');
+  $('#cn').value=n;
+}
+$('#cin').addEventListener('input',e=>{const t=e.target;if(!t.dataset.w)return;const v=parseFloat(t.value.replace(',','.'));if(Number.isFinite(v)){C[t.dataset.w][+t.dataset.j]=clamp01(v);cRender(false)}});
+$('#cn').addEventListener('change',()=>{const n=Math.max(1,Math.min(12,parseInt($('#cn').value)||1));for(const w of['x','y']){while(C[w].length<n)C[w].push(.5);C[w].length=n}cBuildInputs();cRender(false)});
+$('#cswap').onclick=()=>{[C.x,C.y]=[C.y,C.x];cBuildInputs();cRender(false)};
+$('#crand').onclick=()=>{const n=C.x.length;C.x=Array.from({length:n},()=>Math.round(Math.random()*10)/10);C.y=Array.from({length:n},()=>Math.round(Math.random()*10)/10);cBuildInputs();cRender(false)};
+$('#cex').onclick=()=>{C.x=[.2,.8];C.y=[.4,.7];cBuildInputs();cRender(false)};
+function cRender(syncInputs){
+  if(syncInputs)document.querySelectorAll('#cin input').forEach(i=>{i.value=fmt(C[i.dataset.w][+i.dataset.j])});
+  const I=cdInfo(C.x,C.y),R=cd(C.y,C.x);
+  $('#cdxy').textContent=fmt(I.cd);$('#cdxy').style.color=I.cd===1?'var(--pr)':'var(--cm)';$('#cdyx').textContent=fmt(R);
+  const lx=leq(C.x,C.y),ly=leq(C.y,C.x);
+  $('#crel').innerHTML=lx&&ly?'<span class="chip" style="color:var(--pr)">x = y</span>':lx?'<span class="chip" style="color:var(--pr)">x ≤<sub>V</sub> y</span> por tanto cd(x, y) = 1 (CD1)':ly?'<span class="chip" style="color:var(--oc)">y ≤<sub>V</sub> x</span> el orden correcto es el inverso':'<span class="chip" style="color:var(--cm)">x e y son incomparables</span>';
+  $('#cdet').innerHTML='<tr><th>j</th><th>x<sub>j</sub></th><th>y<sub>j</sub></th><th>sgn(x<sub>j</sub>−y<sub>j</sub>)</th><th>δ(x<sub>j</sub>,y<sub>j</sub>)</th><th>max{0, sgn·δ}</th></tr>'+
+    I.rows.map((r,j)=>`<tr class="${j===I.arg?'hit':''}"><td>${j+1}</td><td>${fmt(r.xi)}</td><td>${fmt(r.yi)}</td><td>${r.s>0?'+1':r.s<0?'−1':'0'}</td><td>${fmt(r.d)}</td><td><b>${fmt(r.t)}</b></td></tr>`).join('');
+  $('#cfin').innerHTML=`Máximo m = ${fmt(I.m)}${I.arg>=0?` (componente ${I.arg+1})`:''} &nbsp;⇒&nbsp; cd(x, y) = N(${fmt(I.m)}) = <b>${fmt(I.cd)}</b>`+(I.cd===0?' · CD2: hay una componente con x<sub>j</sub> = 1 e y<sub>j</sub> = 0.':'');
+  cDraw();
+}
+function cDraw(){
+  const s=$('#fC svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const n=C.x.length,top=22,bot=H-40,h=bot-top,cw=(W-40)/n,Y=v=>top+(1-v)*h;let g=`<text x="6" y="${top+4}" font-size="12" fill="var(--mute)">1</text><text x="6" y="${bot+4}" font-size="12" fill="var(--mute)">0</text>`;
+  for(let j=0;j<n;j++){
+    const cx=40+cw*(j+.5),xa=cx-Math.min(14,cw/5),ya=cx+Math.min(14,cw/5),xv=C.x[j],yv=C.y[j];
+    g+=`<line x1="${cx}" y1="${top}" x2="${cx}" y2="${bot}" stroke="var(--line)" stroke-width="2"/><text x="${cx}" y="${H-14}" text-anchor="middle" font-size="13" fill="var(--mute)">j = ${j+1}</text>`;
+    if(xv>yv){g+=`<line x1="${xa}" y1="${Y(xv)}" x2="${ya}" y2="${Y(yv)}" stroke="var(--cm)" stroke-width="4"/>`;if(cw>54)g+=`<text x="${ya+16}" y="${(Y(xv)+Y(yv))/2+4}" font-size="12" fill="var(--cm)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">δ=${fmt(delta(xv,yv))}</text>`}
+    else g+=`<line x1="${xa}" y1="${Y(xv)}" x2="${ya}" y2="${Y(yv)}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    g+=`<circle data-v="x" data-j="${j}" cx="${xa}" cy="${Y(xv)}" r="10" fill="var(--pr)" style="cursor:ns-resize"><title>x${sub(j+1)} = ${fmt(xv)}</title></circle>`+
+       `<circle data-v="y" data-j="${j}" cx="${ya}" cy="${Y(yv)}" r="10" fill="var(--bg)" stroke="var(--oc)" stroke-width="4" style="cursor:ns-resize"><title>y${sub(j+1)} = ${fmt(yv)}</title></circle>`;
+  }
+  s.innerHTML=g;s.dataset.top=top;s.dataset.h=h;
+}
+const cs=$('#fC svg');
+cs.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-v]');if(!t)return;drag={w:t.dataset.v,j:+t.dataset.j};cs.setPointerCapture(e.pointerId);e.preventDefault()});
+cs.addEventListener('pointermove',e=>{if(!drag)return;const r=cs.getBoundingClientRect();const v=1-(e.clientY-r.top-(+cs.dataset.top))/(+cs.dataset.h);C[drag.w][drag.j]=Math.round(clamp01(v)*100)/100;cRender(true)});
+cs.addEventListener('pointerup',()=>{drag=null});cs.addEventListener('pointercancel',()=>{drag=null});
+
+/* ---------- 2. Hasse y totalness ---------- */
+const AGG={max:['Máximo',d=>Math.max(...d)],min:['Mínimo',d=>Math.min(...d)],mean:['Media aritmética',d=>d.reduce((a,b)=>a+b,0)/d.length],med:['Mediana',d=>{const s=[...d].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}],prod:['Producto',d=>d.reduce((a,b)=>a*b,1)],geo:['Media geométrica',d=>Math.pow(d.reduce((a,b)=>a*b,1),1/d.length)]};
+const H={V:[[.2,.1],[.2,.8],[.4,.7],[.9,.8]],M:['max','mean'],sel:0,shown:200};
+const EX={'412':[[.2,.1],[.2,.8],[.4,.7],[.9,.8]],'53':[[.1,.3,.9],[.3,.2,.9],[.4,.5,.7]],anti:[[.1,.9],[.3,.7],[.5,.5],[.7,.3],[.9,.1]],eq:[[.2,.2],[.5,.4],[.5,.4],[.4,.6],[.8,.9]]};
+let P=null;
+function hBuildInputs(){
+  const n=H.V[0]?.length||2;$('#hn').value=n;
+  $('#hin').innerHTML=`<tr><th></th>${Array.from({length:n},(_,j)=>`<th>j = ${j+1}</th>`).join('')}<th></th></tr>`+H.V.map((v,i)=>`<tr><th>x${sub(i+1)}</th>${v.map((t,j)=>`<td><input type="number" step="0.05" min="0" max="1" data-i="${i}" data-j="${j}" value="${fmt(t)}" aria-label="x${i+1} componente ${j+1}"></td>`).join('')}<td><button data-del="${i}" aria-label="Quitar x${i+1}" ${H.V.length<2?'disabled':''}>×</button></td></tr>`).join('');
+  $('#htxt').value=H.V.map(v=>v.map(fmt).join(' ')).join('\n');
+}
+$('#hin').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===undefined)return;const v=parseFloat(t.value.replace(',','.'));if(Number.isFinite(v)){H.V[+t.dataset.i][+t.dataset.j]=clamp01(v);hCompute()}});
+$('#hin').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;H.V.splice(+b.dataset.del,1);hBuildInputs();hCompute()});
+$('#hn').addEventListener('change',()=>{const n=Math.max(1,Math.min(12,parseInt($('#hn').value)||1));H.V.forEach(v=>{while(v.length<n)v.push(.5);v.length=n});hBuildInputs();hCompute()});
+$('#hadd').onclick=()=>{if(H.V.length>=20)return;const n=H.V[0]?.length||2;H.V.push(Array.from({length:n},()=>Math.round(Math.random()*10)/10));hBuildInputs();hCompute()};
+$('#hrand').onclick=()=>{const n=H.V[0]?.length||2,k=H.V.length;H.V=Array.from({length:k},()=>Array.from({length:n},()=>Math.round(Math.random()*10)/10));hBuildInputs();hCompute()};
+$('#hex').onchange=()=>{const e=EX[$('#hex').value];if(e){H.V=e.map(v=>[...v]);hBuildInputs();hCompute()}$('#hex').value=''};
+$('#hload').onclick=()=>{
+  const lines=$('#htxt').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const rows=lines.map(l=>(l.includes(';')?l.split(';').map(t=>t.replace(',','.')):l.split(/[\s,]+/)).filter(t=>t!=='').map(Number));
+  const n=rows[0]?.length;
+  if(!rows.length||rows.some(r=>r.length!==n||r.some(v=>!Number.isFinite(v)))){$('#hwarn').textContent='Revisa el texto: todas las filas deben tener el mismo número de componentes numéricas.';return}
+  if(rows.length>20){$('#hwarn').textContent='Máximo 20 vectores.';return}
+  const out=rows.some(r=>r.some(v=>v<0||v>1));H.V=rows.map(r=>r.map(clamp01));
+  $('#hwarn').textContent=out?'Algunos valores estaban fuera de [0,1] y se han recortado.':'';hBuildInputs();hCompute();
+};
+
+function hCompute(){
+  const V=H.V,k=V.length,key=v=>v.map(t=>t.toFixed(9)).join(',');
+  const cls=[],cOf=[],km=new Map();
+  V.forEach((v,i)=>{const s=key(v);if(!km.has(s)){km.set(s,cls.length);cls.push([])}const c=km.get(s);cls[c].push(i);cOf[i]=c});
+  const Cn=cls.length,rep=c=>V[cls[c][0]];
+  const lt=Array.from({length:Cn},(_,a)=>Array.from({length:Cn},(_,b)=>a!==b&&leq(rep(a),rep(b))));
+  const cover=[];for(let a=0;a<Cn;a++)for(let b=0;b<Cn;b++)if(lt[a][b]&&!lt[a].some((x,c)=>x&&lt[c][b]))cover.push([a,b]);
+  const pred=Array.from({length:Cn},(_,b)=>lt.reduce((m,row,a)=>row[b]?m|(1<<a):m,0));
+  const full=(1<<Cn)-1,memo=new Float64Array(1<<Cn).fill(-1);
+  const count=m=>{if(m===full)return 1;if(memo[m]>=0)return memo[m];let s=0;for(let c=0;c<Cn;c++)if(!(m>>c&1)&&(pred[c]&~m)===0)s+=count(m|1<<c);return memo[m]=s};
+  const fact=n=>n<2?1:n*fact(n-1);
+  const ext=count(0),mult=cls.reduce((a,c)=>a*fact(c.length),1);
+  let comp=0;for(let a=0;a<k;a++)for(let b=a+1;b<k;b++)if(leq(V[a],V[b])||leq(V[b],V[a]))comp++;
+  P={V,k,cls,cOf,Cn,lt,cover,ext,mult,comp,perms:null};
+  if(ext<=120000&&k>1){
+    const perms=[],ord=[];
+    const rec=m=>{if(m===full){const idx=ord.flatMap(c=>cls[c]),dt=[];for(let i=0;i<k-1;i++)dt.push(cd(V[idx[i]],V[idx[i+1]]));perms.push({idx,ord:[...ord],dt});return}
+      for(let c=0;c<Cn;c++)if(!(m>>c&1)&&(pred[c]&~m)===0){ord.push(c);rec(m|1<<c);ord.pop()}};
+    rec(0);P.perms=perms;
+  }
+  H.sel=0;H.shown=200;rank();
+}
+function rank(){
+  if(!P.perms)return hRender();
+  const fs=H.M.map(m=>AGG[m][1]);
+  for(const p of P.perms)p.v=fs.map(f=>f(p.dt));
+  P.perms.sort((a,b)=>{for(let i=0;i<a.v.length;i++){const d=b.v[i]-a.v[i];if(Math.abs(d)>1e-12)return d}return 0});
+  let r=1;P.perms.forEach((p,i)=>{if(i){const q=P.perms[i-1];if(p.v.some((x,j)=>Math.abs(x-q.v[j])>1e-12))r=i+1}p.rank=r});
+  hRender();
+}
+function hRender(){
+  const{k,Cn,ext,mult,comp,perms}=P,pairs=k*(k-1)/2,total=ext*mult;
+  $('#hstats').innerHTML=[[k,'vectores (k)'],[P.V[0]?.length||0,'dimensión (n)'],[Cn,'vectores distintos'],[`${comp}/${pairs}`,'pares comparables'],[total.toLocaleString('es'),'permutaciones admisibles'],[comp===pairs?'sí':'no','¿es una cadena?']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#mtil').innerHTML='<b>M̃ =</b> '+H.M.map((m,i)=>`<span class="it">M${sub(i+1)}<select data-mi="${i}" aria-label="M${i+1}">${Object.entries(AGG).map(([k2,v])=>`<option value="${k2}" ${k2===m?'selected':''}>${v[0]}</option>`).join('')}</select><button data-mx="${i}" aria-label="Quitar M${i+1}" ${H.M.length<2?'disabled':''}>×</button></span>`).join('')+'<button id="madd">+ Añadir M</button>';
+  const label=p=>'('+p.idx.map(i=>i+1).join(', ')+')';
+  if(k<2){$('#best').textContent='Con un solo vector no hay pares que comparar.';$('#ptab').innerHTML='';$('#pmore').innerHTML='';$('#chain').innerHTML='';$('#dtline').innerHTML='';hDraw(null);return}
+  if(!perms){$('#best').innerHTML=`<span class="warn">Hay ${ext.toLocaleString('es')} órdenes distintos: son demasiados para enumerarlos. Se muestra solo el diagrama de Hasse.</span>`;$('#ptab').innerHTML='';$('#pmore').innerHTML='';$('#chain').innerHTML='';$('#dtline').innerHTML='';hDraw(null);return}
+  const best=perms.filter(p=>p.rank===1);
+  $('#best').innerHTML=`<span class="star">★ Mejores (${best.length}):</span> `+best.slice(0,12).map(label).join(', ')+(best.length>12?' …':'')+(mult>1?`<br><span class="small mute">Hay vectores repetidos: cada fila representa ${mult} permutaciones admisibles, que solo cambian el orden interno de los iguales y tienen el mismo dt.</span>`:'');
+  const head=`<tr><th>#</th><th>σ (orden de índices)</th><th>dt(σ)</th>${H.M.map((m,i)=>`<th>M${sub(i+1)}: ${AGG[m][0]}</th>`).join('')}</tr>`;
+  $('#ptab').innerHTML=head+perms.slice(0,H.shown).map((p,i)=>`<tr data-p="${i}" class="${i===H.sel?'sel':''}"><td>${p.rank===1?'<span class="star">★</span> ':''}${p.rank}</td><td>${label(p)}</td><td style="text-align:left">${p.dt.map(v=>`<span class="dt" style="background:${tone(v)}">${fmt(v)}</span>`).join('')}</td>${p.v.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`).join('');
+  $('#pmore').innerHTML=perms.length>H.shown?`<button id="more">Mostrar más (${H.shown} de ${perms.length.toLocaleString('es')})</button>`:`<span class="small mute">${perms.length.toLocaleString('es')} órdenes · haz clic en una fila para verla en el diagrama.</span>`;
+  const p=perms[H.sel];
+  $('#chain').innerHTML=p.idx.map((ix,i)=>`<span class="pill">x${sub(ix+1)} (${P.V[ix].map(fmt).join(', ')})</span>`+(i<p.dt.length?`<span class="arr" style="background:${tone(p.dt[i])}">${fmt(p.dt[i])} →</span>`:'')).join('');
+  $('#dtline').innerHTML=`dt<sub>X̂</sub>(σ) = (${p.dt.map(fmt).join(', ')})`;
+  hDraw(p);
+}
+$('#mtil').addEventListener('change',e=>{const s=e.target.closest('[data-mi]');if(s){H.M[+s.dataset.mi]=s.value;H.sel=0;rank()}});
+$('#mtil').addEventListener('click',e=>{if(e.target.id==='madd'){H.M.push('mean');H.sel=0;rank()}const b=e.target.closest('[data-mx]');if(b){H.M.splice(+b.dataset.mx,1);H.sel=0;rank()}});
+$('#ptab').addEventListener('click',e=>{const r=e.target.closest('[data-p]');if(r){H.sel=+r.dataset.p;hRender()}});
+$('#pmore').addEventListener('click',e=>{if(e.target.id==='more'){H.shown+=500;hRender()}});
+
+function hDraw(p){
+  const s=$('#fH svg'),W=s.clientWidth,Ht=s.clientHeight;if(!W||!P)return;
+  const{Cn,cls,cover,lt}=P,n=P.V[0]?.length||0;
+  const lev=Array(Cn).fill(-1),L=c=>{if(lev[c]>=0)return lev[c];let m=0;for(const[a,b]of cover)if(b===c)m=Math.max(m,L(a)+1);return lev[c]=m};
+  for(let c=0;c<Cn;c++)L(c);
+  const maxL=Math.max(0,...lev),layers=Array.from({length:maxL+1},(_,l)=>lev.map((v,c)=>v===l?c:-1).filter(c=>c>=0));
+  const pos={};const place=()=>layers.forEach(ly=>ly.forEach((c,i)=>pos[c]=(i+1)/(ly.length+1)));place();
+  for(let it=0;it<6;it++){layers.forEach((ly,l)=>{const nb=c=>cover.filter(([a,b])=>it%2?(a===c):(b===c)).map(([a,b])=>pos[it%2?b:a]);ly.sort((a,b)=>{const ma=nb(a),mb=nb(b);return(ma.length?ma.reduce((x,y)=>x+y)/ma.length:pos[a])-(mb.length?mb.reduce((x,y)=>x+y)/mb.length:pos[b])})});place()}
+  const showC=n<=4&&W>420,lab=c=>cls[c].map(i=>'x'+sub(i+1)).join(' = ');
+  const bw=c=>Math.max(54,lab(c).length*9+18,showC?P.V[cls[c][0]].map(fmt).join(', ').length*6.6+22:0),bh=showC?46:32;
+  const X=c=>Math.min(W-bw(c)/2-8,Math.max(bw(c)/2+8,pos[c]*W)),Y=c=>maxL?24+bh/2+(maxL-lev[c])*((Ht-48-bh)/maxL):Ht/2;
+  let g='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>';
+  for(const[a,b]of cover)g+=`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="var(--mute)" stroke-width="1.4" opacity=".7"/>`;
+  const badges={};
+  if(p){
+    const co=[];p.ord.forEach(c=>{if(co[co.length-1]!==c)co.push(c)});
+    let pos2=1;co.forEach(c=>{const m=cls[c].length;badges[c]=m>1?`${pos2}–${pos2+m-1}`:`${pos2}`;pos2+=m});
+    for(let i=0;i<co.length-1;i++){
+      const a=co[i],b=co[i+1],x1=X(a),y1=Y(a),x2=X(b),y2=Y(b),v=cd(P.V[cls[a][0]],P.V[cls[b][0]]),ok=v===1;
+      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ox=-dy/len*34,oy=dx/len*34,mx=(x1+x2)/2+ox,my=(y1+y2)/2+oy;
+      const sh=t=>[x1+dx*t,y1+dy*t];const[sx,sy]=sh(.12),[ex,ey]=sh(.88);
+      g+=`<path d="M${sx},${sy} Q${mx},${my} ${ex},${ey}" fill="none" stroke="${ok?'var(--pr)':'var(--cm)'}" stroke-width="2.6" ${ok?'':'stroke-dasharray="7 5"'} marker-end="url(#ah)"/>`;
+      if(!ok)g+=`<text x="${(x1+x2)/2+ox*.55}" y="${(y1+y2)/2+oy*.55+4}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--cm)" paint-order="stroke" stroke="var(--bg)" stroke-width="5">cd = ${fmt(v)}</text>`;
+    }
+  }
+  for(let c=0;c<Cn;c++){
+    const x=X(c),y=Y(c),w=bw(c);
+    g+=`<g><title>${lab(c)} = (${P.V[cls[c][0]].map(fmt).join(', ')})</title><rect x="${x-w/2}" y="${y-bh/2}" width="${w}" height="${bh}" rx="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>`+
+      `<text x="${x}" y="${y+(showC?-3:5)}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">${lab(c)}</text>`+
+      (showC?`<text x="${x}" y="${y+15}" text-anchor="middle" font-size="11.5" fill="var(--mute)">(${P.V[cls[c][0]].map(fmt).join(', ')})</text>`:'')+
+      (badges[c]?`<circle cx="${x+w/2}" cy="${y-bh/2}" r="11" fill="var(--pr)"/><text x="${x+w/2}" y="${y-bh/2+4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bg)">${badges[c]}</text>`:'')+'</g>';
+  }
+  s.innerHTML=g;
+}
+
+/* ---------- citas ---------- */
+const CITES=[
+['APA 7','Ferrero-Jaurrieta, M., Horanská, Ľ., Lafuente, J., Mesiar, R., Dimuro, G. P., Takáč, Z., Gómez, M., Fernández, J., & Bustince, H. (2023). Degree of totalness: How to choose the best admissible permutation for vector fuzzy integration. Fuzzy Sets and Systems, 466, 108461. https://doi.org/10.1016/j.fss.2022.12.017'],
+['IEEE','M. Ferrero-Jaurrieta, Ľ. Horanská, J. Lafuente, R. Mesiar, G. P. Dimuro, Z. Takáč, M. Gómez, J. Fernández, and H. Bustince, "Degree of totalness: How to choose the best admissible permutation for vector fuzzy integration," Fuzzy Sets Syst., vol. 466, Art. no. 108461, 2023, doi: 10.1016/j.fss.2022.12.017.'],
+['Elsevier (numérico)','M. Ferrero-Jaurrieta, Ľ. Horanská, J. Lafuente, R. Mesiar, G.P. Dimuro, Z. Takáč, M. Gómez, J. Fernández, H. Bustince, Degree of totalness: How to choose the best admissible permutation for vector fuzzy integration, Fuzzy Sets Syst. 466 (2023) 108461, https://doi.org/10.1016/j.fss.2022.12.017.'],
+['BibTeX',`@article{FerreroJaurrieta2023totalness,
+  title   = {Degree of totalness: How to choose the best admissible permutation for vector fuzzy integration},
+  author  = {Ferrero-Jaurrieta, Mikel and Horansk{\\'a}, {\\v{L}}ubom{\\'i}ra and Lafuente, Julio and Mesiar, Radko and Dimuro, Gra{\\c{c}}aliz Pereira and Tak{\\'a}{\\v{c}}, Zdenko and G{\\'o}mez, Marisol and Fern{\\'a}ndez, Javier and Bustince, Humberto},
+  journal = {Fuzzy Sets and Systems},
+  volume  = {466},
+  pages   = {108461},
+  year    = {2023},
+  issn    = {0165-0114},
+  doi     = {10.1016/j.fss.2022.12.017}
+}`]];
+$('#cites').innerHTML=CITES.map(([h,t],i)=>`<div><div class="h"><h3>${h}</h3><button data-copy="${i}">Copiar</button></div><pre id="ct${i}">${esc(t)}</pre></div>`).join('');
+$('#cites').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const t=CITES[+b.dataset.copy][1];
+  try{await navigator.clipboard.writeText(t);b.textContent='Copiado ✓'}catch{const r=document.createRange();r.selectNodeContents($('#ct'+b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Seleccionado: Ctrl+C'}
+  setTimeout(()=>b.textContent='Copiar',1800)});
+
+/* ---------- pestañas y arranque ---------- */
+const VIEWS=['comparar','hasse','citar'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'comparar';VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v));cDraw();if(P)hDraw(P.perms?P.perms[H.sel]:null)}
+addEventListener('hashchange',route);
+function onCfg(){readCfg();drawMini();cRender(false);hCompute()}
+['#dsel','#nsel','#pa','#pb','#pp'].forEach(id=>$(id).addEventListener('input',onCfg));
+const ro=new ResizeObserver(()=>{drawMini();cDraw();if(P)hDraw(P.perms?P.perms[H.sel]:null)});
+['#fN','#fD','#fC','#fH'].forEach(id=>ro.observe($(id)));
+readCfg();cBuildInputs();hBuildInputs();cRender(false);hCompute();drawMini();route();
+}
+</script>
+</body>
+</html>

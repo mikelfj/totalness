@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "Si usas esta herramienta, cita el artículo en el que se basa."
+title: "totalness: grado de comparación y grado de totalidad para vectores"
+type: software
+authors:
+  - name: "Autores de totalness"
+preferred-citation:
+  type: article
+  title: "Degree of totalness: How to choose the best admissible permutation for vector fuzzy integration"
+  authors:
+    - family-names: "Ferrero-Jaurrieta"
+      given-names: "Mikel"
+    - family-names: "Horanská"
+      given-names: "Ľubomíra"
+    - family-names: "Lafuente"
+      given-names: "Julio"
+    - family-names: "Mesiar"
+      given-names: "Radko"
+    - family-names: "Dimuro"
+      given-names: "Graçaliz Pereira"
+    - family-names: "Takáč"
+      given-names: "Zdenko"
+    - family-names: "Gómez"
+      given-names: "Marisol"
+    - family-names: "Fernández"
+      given-names: "Javier"
+    - family-names: "Bustince"
+      given-names: "Humberto"
+  journal: "Fuzzy Sets and Systems"
+  volume: 466
+  start: 108461
+  year: 2023
+  doi: "10.1016/j.fss.2022.12.017"
